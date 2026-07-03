@@ -146,3 +146,19 @@ Two GitHub Actions workflows on `develop`/`main`:
 
 
 shadcn-vue CLI has a version-skew issue with this starter's components.json; add UI components manually by copying from the registry
+
+
+## Version control
+
+- **Repo:** hosted on GitHub. `main` is the stable, known-good branch —
+  it should always reflect a working, demoable dashboard.
+- **Branch strategy:** feature work happens on `feature/*` branches, never
+  directly on `main`. Merge to `main` only when the feature is verified working.
+  Current example: `feature/currency-normalization`.
+- **Commit discipline:** commit at each working checkpoint, not just at the end
+  of a feature. A commit should represent a state the app actually runs in, so
+  any commit can be safely rolled back to. Write present-tense, descriptive
+  messages ("Add currency column to orders", not "stuff").
+- **Never commit:** `.env`, `/vendor`, `/node_modules`, or any file containing
+  secrets or API keys. Confirm `.gitignore` covers these before any commit.
+  If asked to commit a secret, refuse and flag it.
