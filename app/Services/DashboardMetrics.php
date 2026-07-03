@@ -11,13 +11,19 @@ class DashboardMetrics
     // Headline KPI cards — the first thing the eye hits.
     public function kpis(): array
     {
-        $completed = Order::where('status', 'completed');
+        // Revenue and order count from completed orders, converted to USD.
+        $completedRevenue = Order::query()
+            ->leftJoin('exchange_rates', 'exchange_rates.currency', '=', 'orders.currency')
+            ->where('orders.status', 'completed')
+            ->selectRaw('SUM(orders.total * COALESCE(exchange_rates.rate_to_usd, 1)) as revenue')
+            ->selectRaw('COUNT(*) as orders')
+            ->first();
 
-        $revenue = (clone $completed)->sum('total');
-        $orders  = (clone $completed)->count();
+        $revenue = (float) $completedRevenue->revenue;
+        $orders  = (int) $completedRevenue->orders;
 
         return [
-            'total_revenue'   => (float) $revenue,
+            'total_revenue'   => $revenue,
             'total_orders'    => $orders,
             'avg_order_value' => $orders > 0 ? round($revenue / $orders, 2) : 0,
             'total_customers' => \App\Models\Customer::count(),
@@ -36,10 +42,11 @@ class DashboardMetrics
     public function revenueOverTime(): array
     {
         return Order::query()
-            ->where('status', 'completed')
-            ->where('ordered_at', '>=', now()->subMonths(12)->startOfMonth())
-            ->selectRaw("DATE_FORMAT(ordered_at, '%Y-%m') as month")
-            ->selectRaw('SUM(total) as revenue')
+            ->leftJoin('exchange_rates', 'exchange_rates.currency', '=', 'orders.currency')
+            ->where('orders.status', 'completed')
+            ->where('orders.ordered_at', '>=', now()->subMonths(12)->startOfMonth())
+            ->selectRaw("DATE_FORMAT(orders.ordered_at, '%Y-%m') as month")
+            ->selectRaw('SUM(orders.total * COALESCE(exchange_rates.rate_to_usd, 1)) as revenue')
             ->selectRaw('COUNT(*) as orders')
             ->groupBy('month')
             ->orderBy('month')
@@ -68,7 +75,6 @@ class DashboardMetrics
         return Order::query()
             ->selectRaw('status')
             ->selectRaw('COUNT(*) as count')
-            ->selectRaw('SUM(total) as total')
             ->groupBy('status')
             ->get()
             ->toArray();
@@ -96,10 +102,11 @@ class DashboardMetrics
     {
         return Order::query()
             ->join('customers', 'customers.id', '=', 'orders.customer_id')
+            ->leftJoin('exchange_rates', 'exchange_rates.currency', '=', 'orders.currency')
             ->where('orders.status', 'completed')
             ->selectRaw('customers.id, customers.name, customers.country')
             ->selectRaw('COUNT(orders.id) as orders')
-            ->selectRaw('SUM(orders.total) as revenue')
+            ->selectRaw('SUM(orders.total * COALESCE(exchange_rates.rate_to_usd, 1)) as revenue')
             ->groupBy('customers.id', 'customers.name', 'customers.country')
             ->orderByDesc('revenue')
             ->limit($limit)
@@ -112,10 +119,11 @@ class DashboardMetrics
     {
         return Order::query()
             ->join('customers', 'customers.id', '=', 'orders.customer_id')
+            ->leftJoin('exchange_rates', 'exchange_rates.currency', '=', 'orders.currency')
             ->where('orders.status', 'completed')
             ->selectRaw('customers.country')
             ->selectRaw('COUNT(orders.id) as orders')
-            ->selectRaw('SUM(orders.total) as revenue')
+            ->selectRaw('SUM(orders.total * COALESCE(exchange_rates.rate_to_usd, 1)) as revenue')
             ->groupBy('customers.country')
             ->orderByDesc('revenue')
             ->get()
