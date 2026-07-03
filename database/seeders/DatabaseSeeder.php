@@ -11,14 +11,18 @@ use Illuminate\Support\Facades\DB;
 
 class DatabaseSeeder extends Seeder
 {
-    // ISO-3166-1 alpha-2 codes with relative weights (US/UK/CA/DE dominate)
-    private const COUNTRY_WEIGHTS = [
-        'US' => 350, 'GB' => 150, 'CA' => 120, 'DE' => 100,
-        'FR' => 40,  'AU' => 35,  'JP' => 30,  'NL' => 20,
-        'SE' => 15,  'IT' => 15,  'ES' => 12,  'BR' => 10,
-        'MX' => 10,  'IN' => 10,  'SG' => 8,   'CH' => 8,
-        'NO' => 7,   'DK' => 7,   'PL' => 6,   'NZ' => 5,
-        'ZA' => 4,   'AR' => 4,   'KR' => 4,   'PT' => 3,   'BE' => 3,
+
+
+   private const COUNTRY_WEIGHTS = ['US' => 350, 'GB' => 150, 'CA' => 120, 'DE' => 100,        'FR' => 40,  'AU' => 35,  'JP' => 30,  'NL' => 20,        'SE' => 15,  'IT' => 15,  'ES' => 12,  'BR' => 10,        'MX' => 10,  'IN' => 10,  'SG' => 8,   'CH' => 8,        'NO' => 7,   'DK' => 7,   'PL' => 6,   'NZ' => 5,        'ZA' => 4,   'AR' => 4,   'KR' => 4,   'PT' => 3,   'BE' => 3,    ];
+    // Maps country code → native currency. Unlisted countries fall back to USD.
+    private const COUNTRY_CURRENCY = [
+        'US' => 'USD', 'GB' => 'GBP', 'CA' => 'CAD', 'DE' => 'EUR',
+        'FR' => 'EUR', 'AU' => 'AUD', 'JP' => 'JPY', 'NL' => 'EUR',
+        'SE' => 'SEK', 'IT' => 'EUR', 'ES' => 'EUR', 'BR' => 'BRL',
+        'MX' => 'MXN', 'IN' => 'INR', 'SG' => 'SGD', 'CH' => 'CHF',
+        'NO' => 'NOK', 'DK' => 'DKK', 'PL' => 'PLN', 'NZ' => 'NZD',
+        'ZA' => 'ZAR', 'AR' => 'ARS', 'KR' => 'KRW', 'PT' => 'EUR',
+        'BE' => 'EUR',
     ];
 
     private const CATEGORIES = [
@@ -148,6 +152,7 @@ class DatabaseSeeder extends Seeder
                         'customer_id' => $d['customer_id'],
                         'status'      => $d['status'],
                         'total'       => round($total, 2),
+                        'currency' => $d['currency'],
                         'ordered_at'  => $d['ordered_at'],
                         'created_at'  => $d['ordered_at'],
                         'updated_at'  => $d['ordered_at'],
@@ -260,8 +265,10 @@ class DatabaseSeeder extends Seeder
         $n    = count($customers);
         $rows = [];
         for ($i = 0; $i < $count; $i++) {
+            $customer = $customers[random_int(0, $n - 1)];
             $rows[] = [
-                'customer_id' => $customers[random_int(0, $n - 1)]->id,
+                'customer_id' => $customer->id,
+                'currency'    => self::COUNTRY_CURRENCY[$customer->country] ?? 'USD',
                 'ordered_at'  => $dates[$i],
                 'status'      => $statuses[$i],
             ];
