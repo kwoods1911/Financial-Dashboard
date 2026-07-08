@@ -2,7 +2,7 @@
 import AppLayout from '@/layouts/AppLayout.vue';
 import { type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/vue3';
-import PlaceholderPattern from '../components/PlaceholderPattern.vue';
+
 import StatCard from '@/components/dashboard/StatCard.vue';
 import CategoryChart from '@/components/dashboard/CategoryChart.vue';
 import StatusChart from '@/components/dashboard/StatusChart.vue';
@@ -10,6 +10,10 @@ import TopCustomersTable from '@/components/dashboard/TopCustomersTable.vue';
 import TopProductsTable from '@/components/dashboard/TopProductsTable.vue';
 
 import RevenueChart from '@/components/dashboard/RevenueChart.vue';
+
+import { computed } from 'vue';
+
+
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -38,9 +42,19 @@ const props = defineProps<{
     topProducts: Array<Record<string, any>>;
     topCustomers: Array<Record<string, any>>;
     revenueByCountry: Array<{ country: string; orders: number; revenue: string }>;
+     ratesUpdatedAt: string | null;
 }>();
 
-console.log('props received:', props);
+
+
+
+const ratesCaption = computed(() =>
+    props.ratesUpdatedAt
+        ? `Normalized to USD · rates as of ${new Date(props.ratesUpdatedAt).toLocaleDateString()}`
+        : 'Normalized to USD',
+);
+
+
 </script>
 
 <template>
@@ -50,7 +64,7 @@ console.log('props received:', props);
     <AppLayout :breadcrumbs="breadcrumbs">
 
 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-    <StatCard label="Total Revenue" :value="money(kpis.total_revenue)" />
+    <StatCard label="Total Revenue" :value="money(kpis.total_revenue)" :caption="ratesCaption" />
     <StatCard label="Total Orders" :value="kpis.total_orders.toLocaleString()" />
     <StatCard label="Avg Order Value" :value="money(kpis.avg_order_value)" />
     <StatCard label="Total Customers" :value="kpis.total_customers.toLocaleString()" />
