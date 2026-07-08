@@ -71,6 +71,12 @@ class DatabaseSeeder extends Seeder
         $products  = $this->seedProducts();
         $customers = $this->seedCustomers();
         $this->seedOrders($products, $customers);
+
+        User::factory()->create([
+            'name'  => 'Demo User',
+            'email' => 'demo@atlanticanalytics.com',
+            'password' => bcrypt('demo-password-not-used-for-login'),
+        ]);
     }
 
     // -------------------------------------------------------------------------
