@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\DashboardMetrics;
 use Inertia\Inertia;
+use App\Models\ExchangeRate;
 
 class DashboardController extends Controller
 {
@@ -17,6 +18,7 @@ class DashboardController extends Controller
             'topProducts'       => $metrics->topProducts(),
             'topCustomers'      => $metrics->topCustomers(),
             'revenueByCountry'  => $metrics->revenueByCountry(),
+            'ratesUpdatedAt' => ExchangeRate::max('fetched_at'),
         ]);
     }
 }

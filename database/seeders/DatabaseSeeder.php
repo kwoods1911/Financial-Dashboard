@@ -11,18 +11,54 @@ use Illuminate\Support\Facades\DB;
 
 class DatabaseSeeder extends Seeder
 {
-    // ISO-3166-1 alpha-2 codes with relative weights (US/UK/CA/DE dominate)
-    private const COUNTRY_WEIGHTS = [
-        'US' => 350, 'GB' => 150, 'CA' => 120, 'DE' => 100,
-        'FR' => 40,  'AU' => 35,  'JP' => 30,  'NL' => 20,
-        'SE' => 15,  'IT' => 15,  'ES' => 12,  'BR' => 10,
-        'MX' => 10,  'IN' => 10,  'SG' => 8,   'CH' => 8,
-        'NO' => 7,   'DK' => 7,   'PL' => 6,   'NZ' => 5,
-        'ZA' => 4,   'AR' => 4,   'KR' => 4,   'PT' => 3,   'BE' => 3,
+
+
+    private const COUNTRY_WEIGHTS = ['US' => 350, 'GB' => 150, 'CA' => 120, 'DE' => 100,        'FR' => 40,  'AU' => 35,  'JP' => 30,  'NL' => 20,        'SE' => 15,  'IT' => 15,  'ES' => 12,  'BR' => 10,        'MX' => 10,  'IN' => 10,  'SG' => 8,   'CH' => 8,        'NO' => 7,   'DK' => 7,   'PL' => 6,   'NZ' => 5,        'ZA' => 4,   'AR' => 4,   'KR' => 4,   'PT' => 3,   'BE' => 3,];
+    // Maps country code → native currency. Unlisted countries fall back to USD.
+    private const COUNTRY_CURRENCY = [
+        'US' => 'USD',
+        'GB' => 'GBP',
+        'CA' => 'CAD',
+        'DE' => 'EUR',
+        'FR' => 'EUR',
+        'AU' => 'AUD',
+        'JP' => 'JPY',
+        'NL' => 'EUR',
+        'SE' => 'SEK',
+        'IT' => 'EUR',
+        'ES' => 'EUR',
+        'BR' => 'BRL',
+        'MX' => 'MXN',
+        'IN' => 'INR',
+        'SG' => 'SGD',
+        'CH' => 'CHF',
+        'NO' => 'NOK',
+        'DK' => 'DKK',
+        'PL' => 'PLN',
+        'NZ' => 'NZD',
+        'ZA' => 'ZAR',
+        'AR' => 'ARS',
+        'KR' => 'KRW',
+        'PT' => 'EUR',
+        'BE' => 'EUR',
+    ];
+
+    private const PRODUCT_NAMES = [
+        'Electronics'   => ['Wireless Earbuds', 'USB-C Hub', 'Mechanical Keyboard', 'Portable SSD', '4K Webcam', 'Noise-Cancelling Headphones', 'Smart Plug', 'Bluetooth Speaker'],
+        'Clothing'      => ['Merino Wool Sweater', 'Oxford Shirt', 'Slim Chinos', 'Rain Jacket', 'Leather Belt', 'Cotton Hoodie', 'Wool Socks', 'Denim Jacket'],
+        'Food'          => ['Single-Origin Coffee', 'Extra Virgin Olive Oil', 'Dark Chocolate Bar', 'Sea Salt Flakes', 'Herbal Tea Sampler', 'Aged Balsamic', 'Raw Honey', 'Artisan Pasta'],
+        'Books'         => ['Design Patterns', 'Clean Architecture', 'The Pragmatic Programmer', 'Refactoring', 'Domain-Driven Design', 'Working Effectively with Legacy Code', 'The Mythical Man-Month', 'Code Complete'],
+        'Software'      => ['Pro License', 'Team Plan', 'Analytics Add-on', 'API Access Tier', 'Cloud Backup', 'Priority Support', 'Advanced Reporting', 'SSO Integration'],
+        'Home & Garden' => ['Standing Desk', 'LED Desk Lamp', 'Ceramic Planter Set', 'Storage Bins', 'Wool Throw Blanket', 'Cast Iron Skillet', 'Bamboo Cutting Board', 'Watering Can'],
     ];
 
     private const CATEGORIES = [
-        'Electronics', 'Clothing', 'Food', 'Books', 'Software', 'Home & Garden',
+        'Electronics',
+        'Clothing',
+        'Food',
+        'Books',
+        'Software',
+        'Home & Garden',
     ];
 
     public function run(): void
@@ -35,6 +71,12 @@ class DatabaseSeeder extends Seeder
         $products  = $this->seedProducts();
         $customers = $this->seedCustomers();
         $this->seedOrders($products, $customers);
+
+        User::factory()->create([
+            'name'  => 'Demo User',
+            'email' => 'demo@atlanticanalytics.com',
+            'password' => bcrypt('demo-password-not-used-for-login'),
+        ]);
     }
 
     // -------------------------------------------------------------------------
@@ -47,20 +89,30 @@ class DatabaseSeeder extends Seeder
 
         $products = [];
         $catCount = count(self::CATEGORIES);
+        $nameCounters = array_fill_keys(self::CATEGORIES, 0);
 
         for ($i = 0; $i < 50; $i++) {
-            // First 40 are $10–80; final 10 are premium $200–500
+            $category = self::CATEGORIES[$i % $catCount];
+
             $price = $i < 40
                 ? fake()->randomFloat(2, 10, 80)
                 : fake()->randomFloat(2, 200, 500);
 
             $products[] = Product::factory()->create([
-                'category' => self::CATEGORIES[$i % $catCount],
+                'name'     => $this->productName($category, $nameCounters[$category]++),
+                'category' => $category,
                 'price'    => round($price, 2),
             ]);
         }
 
         return $products;
+    }
+
+    /** Returns a product name for the category, cycling through the pool by index. */
+    private function productName(string $category, int $index): string
+    {
+        $pool = self::PRODUCT_NAMES[$category] ?? ['Product'];
+        return $pool[$index % count($pool)];
     }
 
     // -------------------------------------------------------------------------
@@ -148,6 +200,7 @@ class DatabaseSeeder extends Seeder
                         'customer_id' => $d['customer_id'],
                         'status'      => $d['status'],
                         'total'       => round($total, 2),
+                        'currency' => $d['currency'],
                         'ordered_at'  => $d['ordered_at'],
                         'created_at'  => $d['ordered_at'],
                         'updated_at'  => $d['ordered_at'],
@@ -260,8 +313,10 @@ class DatabaseSeeder extends Seeder
         $n    = count($customers);
         $rows = [];
         for ($i = 0; $i < $count; $i++) {
+            $customer = $customers[random_int(0, $n - 1)];
             $rows[] = [
-                'customer_id' => $customers[random_int(0, $n - 1)]->id,
+                'customer_id' => $customer->id,
+                'currency'    => self::COUNTRY_CURRENCY[$customer->country] ?? 'USD',
                 'ordered_at'  => $dates[$i],
                 'status'      => $statuses[$i],
             ];

@@ -38,9 +38,11 @@ const options = computed(() => ({
 
 <template>
     <Card>
-        <CardHeader><CardTitle>Revenue Over Time</CardTitle></CardHeader>
+        <CardHeader>
+            <CardTitle>Revenue Over Time</CardTitle>
+        </CardHeader>
         <CardContent>
-            <apexchart type="area" height="320" :options="options" :series="series" />
+            <apexchart type="area" height="320" :options="options" :series="series" :key="isDark ? 'dark' : 'light'" />
         </CardContent>
     </Card>
 </template>
